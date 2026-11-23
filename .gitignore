@@ -1,0 +1,23 @@
+# .NET / MonoGame build output
+**/bin/
+**/obj/
+artifacts/
+
+# IDE and local user state
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+
+# Runtime diagnostics and temporary files
+crash.txt
+*.log
+*.tmp
+*.temp
+
+# OS metadata
+Thumbs.db
+.DS_Store
+Content/Sprites/Marine/MarineBootLeft,MarineBootRight,*

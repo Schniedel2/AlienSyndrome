@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "surface": {
+    "suffix": "-surface",
+    "colorSpace": "linear",
+    "channels": { "r": "metallic", "g": "roughness", "b": "ambientOcclusion", "a": "reserved" },
+    "mode": "replace",
+    "missingTexture": "materialDefaults"
+  },
+  "defaults": { "metallic": 0, "roughness": 0.8, "ambientOcclusion": 1 },
+  "materials": {
+    "steel": { "metallic": 1, "roughness": 0.45, "ambientOcclusion": 1 },
+    "metal": { "metallic": 1, "roughness": 0.5, "ambientOcclusion": 1 },
+    "iron": { "metallic": 1, "roughness": 0.65, "ambientOcclusion": 1 },
+    "rust": { "metallic": 0, "roughness": 0.95, "ambientOcclusion": 1 },
+    "concrete": { "metallic": 0, "roughness": 0.95, "ambientOcclusion": 1 }
+  }
+}
