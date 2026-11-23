@@ -112,7 +112,7 @@
 
 ## Boden, Shared-Materialien und Sprite-Pickups
 
-- [x] Einen kontrastreichen, nahtlosen Boden prozedural erzeugen; nicht nahtlose Shared-Texturen nicht kacheln.
+- [x] Eine nahtlose, detailreiche Sci-Fi-Decktextur als echten Bodenbelag einbinden; nicht nahtlose Shared-Texturen nicht kacheln.
 - [x] Shared-Texturen samt stabilen Varianten und Material-Manifest in `Content/Textures/Shared` übernehmen. Texturen je Fläche nur einmal abbilden, ohne Wrapping.
 - [x] Quaderoberflächen mit stabil gewählten Stahl-, Metall-, Eisen-, Rost- und Betonvarianten texturieren.
 - [x] Metallic- und Roughness-Werte aus `materials.json` für metallische Glanzlichter der Quader verwenden.

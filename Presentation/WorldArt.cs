@@ -76,19 +76,7 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
         g.Box(new Rectangle(floor.X - 12, floor.Y - 12, floor.Width + 24, floor.Height + 24), new Color(15, 27, 43));
         g.Box(floor, new Color(48, 61, 74));
         var visible = Rectangle.Intersect(view, floor);
-        g.TiledFloor(visible, 128, Color.White);
-
-        const int tile = 64;
-        for (int y = floor.Top + (visible.Top - floor.Top) / tile * tile; y < visible.Bottom; y += tile)
-        for (int x = floor.Left + (visible.Left - floor.Left) / tile * tile; x < visible.Right; x += tile)
-        {
-            int pattern = Math.Abs((x * 31 ^ y * 113) >> 4) % 9;
-
-            g.Box(new Rectangle(x, y, Math.Min(tile, floor.Right - x), 1), new Color(74, 88, 101));
-            g.Box(new Rectangle(x, y, 1, Math.Min(tile, floor.Bottom - y)), new Color(74, 88, 101));
-            if (pattern == 4)
-                g.Box(new Rectangle(x + 10, y + 8, 6, 2), new Color(44, 66, 76));
-        }
+        g.TiledFloor(visible, 512, Color.White);
 
         if (level.Mode == Mode.Coop)
         {

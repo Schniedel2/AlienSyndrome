@@ -23,7 +23,7 @@ internal sealed class Canvas : IDisposable
         LoadSprites(graphics);
         sprites.Add("SoftPuffs", new TextureAtlas(MakeSoftPuffAtlas(graphics), 4, 2));
         WarmGameplayTextures(graphics);
-        floorTile = MakeSeamlessFloor(graphics);
+        floorTile = LoadFloorTile(graphics);
     }
 
     public void Box(Rectangle rect, Color color) => Batch.Draw(pixel, rect, color);
@@ -120,6 +120,16 @@ internal sealed class Canvas : IDisposable
             Batch.Draw(floorTile, destination, new Rectangle(sourceX, sourceY, sourceWidth, sourceHeight), tint);
         }
     }
+
+    private static Texture2D LoadFloorTile(GraphicsDevice graphics)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Content", "Textures", "Floor", "deck-01.png");
+        if (!File.Exists(path))
+            return MakeSeamlessFloor(graphics);
+        using var stream = File.OpenRead(path);
+        return Texture2D.FromStream(graphics, stream);
+    }
+
     private void WarmGameplayTextures(GraphicsDevice graphics)
     {
         string[] files =
