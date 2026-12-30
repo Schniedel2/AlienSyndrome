@@ -227,14 +227,15 @@
 
 ### Befunde aus der Architekturprüfung
 
-- [ ] Den aktuellen Stand mit Quellcode, Manifest und Laufzeitassets versionieren und den Windows-Release aus einem frischen Checkout prüfen.
-- [ ] Eingabegeräte von Spielerplätzen trennen. Bei einer Trennung den Platz erhalten und ein Ersatzpad in der Pause mit A übernehmen lassen. Beim Starten und Neustarten Teamzuordnung und Teilnehmer erst nach Auflösung der Eingabegeräte bestätigen.
-- [ ] Granaten und Schilde gemeinsam prüfen. Die Granatenhöhe beim Abfangen berücksichtigen und beim Abprallen oder Liegenbleiben die laufende Zündzeit erhalten. Trefferregeln für Schüsse, Explosionen und absichtlich neutrale Umgebungsgefahren gemeinsam festlegen.
-- [ ] Bei 0 % Musik keine Missionsstimme laden oder starten. Bereits laufende Spuren ausblenden und das Verhalten bei Lautstärkewechseln im Kampf prüfen.
-- [ ] Die bestehenden GPU-unabhängigen Prüfungen für Horde-Rekorde, Wiederbelebung, Schaltersturm und Moduswechsel in das geplante Testprojekt übernehmen. Erst danach die Startparameter je Modus von Menü und Match gemeinsam validieren lassen.
+- [x] Den Basisstand mit Quellcode, Manifest und Laufzeitassets in `3aa089a` versionieren und den Windows-Release aus einem frischen lokalen Checkout bauen.
+- [x] Eingabegeräte von Spielerplätzen trennen. Bei einer Trennung den Slot erhalten und ein Ersatzpad in der Pause mit A übernehmen lassen. Slot-Tausch im Test geprüft. Neustart und Kampagnenübergang behalten die bereits aufgelöste Besetzung.
+- [x] Granatenhöhe beim Schildkontakt berücksichtigen und Zünder beim Abprallen oder Liegenbleiben weiterlaufen lassen. Versuche über, am und vom Schild weg sowie Trefferzuordnung bei einem Sprengfass und neutralem Gas getestet.
+- [x] Bei 0 % Musik keine Missionsspur laden oder starten. Unveränderten Ausblendpfad für laufende Spuren verwenden. Der Test prüft, dass 0 % selbst die Spursuche überspringt.
+- [x] GPU-unabhängige Regressionstests für Horde-Rekorde, Wiederbelebung, Schaltersturm und Moduswechsel übernehmen. Arena-Startparameter vor dem Start über denselben Weg wie in der Lobby validieren.
+- [ ] Controllerwechsel und Lautstärkewechsel in einer laufenden Partie mit echten Gamepads und aktiver Audioausgabe prüfen.
 
 - [ ] Integrationsplan für Testautomatisierung und lokale Debug-Schnittstelle aus `AGENT-WORKFLOW-PLAN.md` umsetzen.
-- [ ] GPU-unabhängiges Testprojekt für Regeln, Upgrades, Levelkollisionen und Session-Abläufe hinzufügen.
+- [x] GPU-unabhängiges Testprojekt für Regeln und Session-Abläufe hinzufügen. Die vorgesehenen Phasen stehen im Integrationsplan.
 - [ ] Kontrollierbare Zufalls-Seeds für reproduzierbare Simulationstests ergänzen, ohne den Standard-Spielstart zu verändern.
 - [ ] Prüfer für referenzierte Assets und Blockbench-JSON-Modelle ergänzen.
 - [ ] GitHub-Actions-Workflow für Release-Build, Tests und Assetprüfung einrichten.

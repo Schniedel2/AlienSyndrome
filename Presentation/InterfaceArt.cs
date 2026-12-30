@@ -85,7 +85,7 @@ internal sealed class InterfaceArt(Canvas g)
                 g.Text(">", row.Right - 30, row.Y + 21, 2, accent);
         }
 
-        int configuredPlayers = Math.Max(devices.Count, DeathmatchRules.NormalizePlayers(arenaMode, arenaPlayers));
+        int configuredPlayers = DeathmatchRules.FighterCount(arenaMode, arenaPlayers, devices.Count);
         int bots = mode == Mode.Arena ? Math.Max(0, configuredPlayers - devices.Count) :
             mode == Mode.Horde ? HordeLayout.BotCount(hordeBots, devices.Count) : 0;
         string playerSummary = $"{devices.Count} LOKALE SPIELER  +  {bots} BOTS";
@@ -372,16 +372,16 @@ internal sealed class InterfaceArt(Canvas g)
     {
         g.Batch.Begin(samplerState: SamplerState.LinearClamp);
         Grid();
-        Rectangle panel = new(270, 93, 900, 590);
+        Rectangle panel = new(270, 93, 900, 615);
         g.Box(panel, Panel);
         g.Frame(panel, new Color(38, 61, 78), 2);
         g.Box(new Rectangle(panel.X, panel.Y, 7, panel.Height), Neon);
         g.Text("DEATHMATCH EINSTELLEN", panel.X + 42, panel.Y + 31, 4, Paper);
         g.Text("MODUS, ARENA, TEILNEHMER UND TEAMS VOR DEM START FESTLEGEN", panel.X + 44, panel.Y + 79, 1, Muted);
 
-        int normalized = DeathmatchRules.NormalizePlayers(mode, players);
-        string playerValue = DeathmatchRules.IsTeamMode(mode) ? $"{normalized / 2} GEGEN {normalized / 2}  /  {normalized} GESAMT" :
-            $"{normalized} KAEMPFER";
+        int blue = DeathmatchRules.BlueTeamSize(mode, players);
+        string playerValue = DeathmatchRules.IsTeamMode(mode) ? $"{blue} GEGEN {players - blue}  /  {players} GESAMT" :
+            $"{players} KAEMPFER";
         DeathmatchOption(DeathmatchOptionRow(0), "SPIELMODUS", DeathmatchRules.Name(mode), selected == 0);
         DeathmatchOption(DeathmatchOptionRow(1), "ARENA", ArenaRules.Name(arena), selected == 1);
         DeathmatchOption(DeathmatchOptionRow(2), "TEILNEHMER", playerValue, selected == 2);
@@ -903,7 +903,7 @@ internal sealed class InterfaceArt(Canvas g)
         return $"{total / 60:00}:{total % 60:00}";
     }
 
-    public void Overlay(Session run, bool paused, int selected, bool disconnected,
+    public void Overlay(Session run, bool paused, int selected, int disconnectedSlot,
         int? nextMission, float secondsRemaining, int hordeRecordAtStart, bool hordeRecordSaveFailed)
     {
         g.Batch.Begin(samplerState: SamplerState.LinearClamp);
@@ -921,18 +921,26 @@ internal sealed class InterfaceArt(Canvas g)
             _ => "TEAM GEFALLEN"
         };
         g.CenterText(title, Camera.Width / 2, 259, 5, Paper);
-        string info = paused ? disconnected ? "CONTROLLER WIEDER VERBINDEN" : "START / ESC / P: WEITER" :
-            nextMission.HasValue ? disconnected ? "CONTROLLER WIEDER VERBINDEN" : "NAECHSTER EINSATZ IN" :
+        bool disconnected = disconnectedSlot >= 0;
+        string info = paused ? "START / ESC / P: WEITER" :
+            nextMission.HasValue ? "NAECHSTER EINSATZ IN" :
             run.Result == Result.Cleared ? "MISSION GESICHERT" :
                 run.Result == Result.ArenaWinner ? DeathmatchRules.IsTeamMode(run.ArenaMode)
                     ? $"TEAM-SCORE {TeamScore(run, run.WinningTeam)}" : $"{run.Winner!.Points} ABSCHUESSE" :
                 run.Result == Result.ArenaTie ? "MEHRERE SPIELER SIND GLEICH AUF" :
                 run.Level.Mode == Mode.Horde ? $"WELLEN GESCHAFFT {run.HordeWavesCleared}   /   ALIENS {run.Eliminations}" :
                 "KEIN SPIELER KANN WIEDERBELEBEN";
-        if (nextMission is int mission)
+        if (disconnected)
         {
-            if (!disconnected)
-                info += $" {Math.Max(1, (int)MathF.Ceiling(secondsRemaining))} S";
+            string slot = $"P{disconnectedSlot + 1}";
+            string name = run.Players[disconnectedSlot].Name;
+            info = name.Equals(slot, StringComparison.OrdinalIgnoreCase)
+                ? $"{slot} / CONTROLLER GETRENNT" : $"{slot} / {name} / CONTROLLER GETRENNT";
+            g.CenterText("FREIES GAMEPAD / A: PLATZ UEBERNEHMEN", Camera.Width / 2, 350, 1, Gold);
+        }
+        else if (nextMission is int mission)
+        {
+            info += $" {Math.Max(1, (int)MathF.Ceiling(secondsRemaining))} S";
             g.CenterText(CoopCampaigns.Title(mission), Camera.Width / 2, 348, 2, Paper);
         }
         else if (!paused && run.Level.Mode == Mode.Horde)
@@ -949,10 +957,11 @@ internal sealed class InterfaceArt(Canvas g)
         for (int i = 0; i < items.Length; i++)
         {
             var button = ModalRow(i);
-            g.Box(button, i == selected ? PanelLight : Ink);
+            bool enabled = !disconnected || i == items.Length - 1;
+            g.Box(button, enabled && i == selected ? PanelLight : Ink);
             g.Frame(button, i == selected ? Neon : Faint);
-            g.Text(items[i], button.X + 17, button.Y + 17, 2, i == selected ? Neon : Paper);
-            if (i == selected)
+            g.Text(items[i], button.X + 17, button.Y + 17, 2, !enabled ? Muted : i == selected ? Neon : Paper);
+            if (enabled && i == selected)
                 g.Text("ENTER / A", button.Right - 124, button.Y + 17, 2, Neon);
         }
         g.Batch.End();

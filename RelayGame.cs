@@ -29,6 +29,7 @@ internal sealed class RelayGame : Game
     private Session? run;
     private bool paused;
     private bool disconnected;
+    private int disconnectedSlot = -1;
     private int selected;
     private bool displaySettingsOpen;
     private bool guideOpen;
@@ -147,7 +148,8 @@ internal sealed class RelayGame : Game
             return;
         }
 
-        bool missingPad = devices.Any(device => device >= 0 && !input.Connected(device));
+        disconnectedSlot = ControllerSlots.FirstMissing(devices, input.Connected);
+        bool missingPad = disconnectedSlot >= 0;
         if (missingPad && !disconnected && run.Result == Result.Playing)
         {
             paused = true;
@@ -155,6 +157,18 @@ internal sealed class RelayGame : Game
             IsMouseVisible = true;
         }
         disconnected = missingPad;
+
+        if (disconnected)
+        {
+            for (int pad = 0; pad < Input.PadCount; pad++)
+            {
+                if (!input.Press(pad, Buttons.A) || !ControllerSlots.TryTakeOver(devices, pad, input.Connected))
+                    continue;
+                disconnectedSlot = ControllerSlots.FirstMissing(devices, input.Connected);
+                disconnected = disconnectedSlot >= 0;
+                return; // A belongs to the reassignment, not to the pause menu.
+            }
+        }
 
         if (run.Result != Result.Playing || paused)
         {
@@ -179,8 +193,8 @@ internal sealed class RelayGame : Game
         Span<Controls> controls = stackalloc Controls[DeathmatchRules.MaxPlayers];
         Vector2 mouseWorld = run.Camera.ToWorld(MouseOnScreen());
         foreach (var player in run.Players)
-            if (player.Device is int device)
-                controls[player.Slot] = input.Read(device, mouseWorld, player.Position);
+            if (!player.Bot)
+                controls[player.Slot] = input.Read(devices[player.Slot], mouseWorld, player.Position);
 
         int previousHordeWaves = run.HordeWavesCleared;
         run.Update((float)gameTime.ElapsedGameTime.TotalSeconds, controls);
@@ -202,6 +216,7 @@ internal sealed class RelayGame : Game
 
     private void UpdateLobby()
     {
+        devices.RemoveAll(device => device >= 0 && !input.Connected(device));
         if (guideOpen)
         {
             if (input.Any(Buttons.Start))
@@ -279,7 +294,6 @@ internal sealed class RelayGame : Game
         }
         int startPad = -1;
         bool activateMenuWithPad = false;
-        devices.RemoveAll(device => device >= 0 && !input.Connected(device));
         for (int pad = 0; pad < Input.PadCount; pad++)
         {
             if (input.Press(pad, Buttons.A))
@@ -496,7 +510,6 @@ internal sealed class RelayGame : Game
             return;
         }
 
-        devices.RemoveAll(device => device >= 0 && !input.Connected(device));
         bool confirm = input.Press(Keys.Enter);
         for (int pad = 0; pad < Input.PadCount; pad++)
         {
@@ -632,7 +645,7 @@ internal sealed class RelayGame : Game
 
     private void UpdateTeamSetup()
     {
-        int playerCount = Math.Max(devices.Count, DeathmatchRules.NormalizePlayers(deathmatchMode, arenaPlayers));
+        int playerCount = ArenaFighterCount;
         int actionCount = playerCount + 2;
         if (input.Any(Buttons.Start))
         {
@@ -737,12 +750,12 @@ internal sealed class RelayGame : Game
         teamSetupSelection = 0;
     }
 
-    private bool TeamAssignmentsValid()
-    {
-        int total = Math.Max(devices.Count, DeathmatchRules.NormalizePlayers(deathmatchMode, arenaPlayers));
-        int teamOne = Enumerable.Range(0, total).Count(slot => TeamAssignments[slot] == 0);
-        return teamOne == DeathmatchRules.BlueTeamSize(deathmatchMode, total);
-    }
+    private MatchStart.Arena? ResolveArenaStart() =>
+        MatchStart.Arena.Resolve(Math.Max(1, devices.Count), deathmatchMode, arena, arenaPlayers, TeamAssignments);
+
+    private int ArenaFighterCount => DeathmatchRules.FighterCount(deathmatchMode, arenaPlayers, devices.Count);
+
+    private bool TeamAssignmentsValid() => ResolveArenaStart() is not null;
 
     private void ChangeDeathmatchSetting(int setting, int direction)
     {
@@ -1080,14 +1093,34 @@ internal sealed class RelayGame : Game
 
     private void StartRun(int? mission = null)
     {
-        devices.RemoveAll(device => device >= 0 && !input.Connected(device));
-        if (devices.Count == 0)
-            devices.Add(Input.KeyboardDevice);
-        run = new Session(mode, devices, deathmatchMode, arenaPlayers, arena, TeamAssignments,
-            mission ?? run?.CoopMission ?? coopMission, displayPreferences.HordeBots, displayPreferences.HordeFront);
-        if (mode == Mode.Arena)
+        MatchStart? setup = run?.Setup;
+        if (setup is null)
+        {
+            devices.RemoveAll(device => device >= 0 && !input.Connected(device));
+            if (devices.Count == 0)
+                devices.Add(Input.KeyboardDevice);
+            setup = mode switch
+            {
+                Mode.Arena => ResolveArenaStart(),
+                Mode.Horde => new MatchStart.Horde(devices.Count, displayPreferences.HordeBots, displayPreferences.HordeFront),
+                _ => new MatchStart.Campaign(devices.Count, coopMission)
+            };
+            if (setup is null)
+            {
+                deathmatchSettingsOpen = true;
+                OpenTeamSetup(true);
+                return;
+            }
+        }
+        else if (ControllerSlots.FirstMissing(devices, input.Connected) >= 0)
+            return;
+
+        if (mission is int next && setup is MatchStart.Campaign campaign)
+            setup = campaign with { Mission = next };
+        run = new Session(setup);
+        if (setup is MatchStart.Arena)
             deathmatchScore.BeginMatch();
-        if (mode == Mode.Horde)
+        if (setup is MatchStart.Horde)
         {
             hordeRecordAtStart = displayPreferences.BestHordeWave(run.HordeFront, devices.Count, run.Players.Count - devices.Count);
             hordeRecordSaveFailed = false;
@@ -1104,6 +1137,7 @@ internal sealed class RelayGame : Game
     {
         paused = false;
         disconnected = false;
+        disconnectedSlot = -1;
         IsMouseVisible = false;
     }
 
@@ -1240,11 +1274,11 @@ internal sealed class RelayGame : Game
                     displaySelection, displaySaveFailed, !displaySelectionIsApplied());
             else if (deathmatchSettingsOpen && teamSetupOpen)
                 ui.TeamSetup(deathmatchMode, devices,
-                    Math.Max(devices.Count, DeathmatchRules.NormalizePlayers(deathmatchMode, arenaPlayers)),
+                    ArenaFighterCount,
                     TeamAssignments, teamSetupSelection, teamSetupLaunchPending, TeamAssignmentsValid(),
                     (float)gameTime.ElapsedGameTime.TotalSeconds);
             else if (deathmatchSettingsOpen)
-                ui.DeathmatchSettings(deathmatchMode, arenaPlayers, arena, deathmatchSelection);
+                ui.DeathmatchSettings(deathmatchMode, ArenaFighterCount, arena, deathmatchSelection);
             else if (coopSettingsOpen)
                 ui.CoopSettings(coopMission);
             else if (hordeSettingsOpen)
@@ -1261,11 +1295,11 @@ internal sealed class RelayGame : Game
         }
         else
         {
-            world.Draw(run);
+            world.Draw(run, devices);
             bool overlay = paused || run.Result != Result.Playing;
             ui.Hud(run, !overlay && devices.Contains(Input.KeyboardDevice) ? MouseOnScreen() : null);
             if (overlay)
-                ui.Overlay(run, paused, selected, disconnected, NextCoopMission, coopTransitionRemaining,
+                ui.Overlay(run, paused, selected, disconnectedSlot, NextCoopMission, coopTransitionRemaining,
                     hordeRecordAtStart, hordeRecordSaveFailed);
         }
         SyncFullscreenBackBuffer();

@@ -4,7 +4,7 @@
 
 Void Relay ist ein lokales MonoGame-Spiel auf .NET 10 (`MonoGame.Framework.DesktopGL` 3.8.5.1). `RelayGame` ist der MonoGame-Host und verbindet Eingabe, `Session`-Simulation und Darstellung. Die Spielregeln und Level liegen in `Game/`; `Presentation/` zeichnet und spielt Audio ab. `Content/` enthält Assets, die zur Laufzeit aus dem Ausgabeverzeichnis geladen werden.
 
-Es gibt derzeit kein Testprojekt, keine Solution-Datei und keine CI-Workflowdatei. `TODO.md` ist die bestehende zentrale Aufgabenliste. Der dokumentierte Release-Build lautet `dotnet build AlienSyndrome.csproj -c Release`; `game.cmd` baut und startet die Windows-Anwendung. `Program.cs` protokolliert unbehandelte Ausnahmen nach `crash.txt`. Die Simulation akzeptiert bereits `Controls` und einen variablen Zeitschritt, aber `Session` und die Modelltypen sind `internal`, Zufall wird an mehreren Stellen neu erzeugt und die Eingabe-/Spielzustände des Hosts sind privat. Dadurch sind reine Simulationstests möglich, aber deterministische Tests und Agentensteuerung brauchen schmale Test- und Debug-Schnittstellen.
+Das xUnit-Projekt `Tests/VoidRelay.Tests.csproj` referenziert die Anwendung und verwendet `InternalsVisibleTo`. Die Tests laufen ohne Spielfenster oder Audiogerät mit `dotnet test Tests/VoidRelay.Tests.csproj -c Release`. Sie prüfen unter anderem Horde-Rekorde, Wiederbelebung, Schaltersturm, Controller-Plätze, Teamvalidierung und Granaten am Schild. Eine CI-Workflowdatei und lokale Debug-Schnittstelle sind weiterhin geplant. `TODO.md` bleibt die zentrale Aufgabenliste. `game.cmd` baut und startet die Windows-Anwendung. `Program.cs` protokolliert unbehandelte Ausnahmen nach `crash.txt`.
 
 ## Leitplanken
 
@@ -17,9 +17,9 @@ Es gibt derzeit kein Testprojekt, keine Solution-Datei und keine CI-Workflowdate
 
 ### Phase 1: Testprojekt und schmale Zugriffsgrenze
 
-1. Ein `Tests/AlienSyndrome.Tests.csproj` für .NET 10 anlegen und auf die bestehende Anwendung referenzieren. Zunächst kein Aufteilen der Anwendung in zusätzliche Runtime-Projekte.
-2. Internals gezielt für die Testassembly freigeben, zum Beispiel über `InternalsVisibleTo`; keine Spiellogik für Tests öffentlich machen.
-3. Ein etabliertes .NET-Testframework auswählen und die Paketversionen festschreiben. Restore, Build und Test sollen lokal mit `dotnet test Tests/AlienSyndrome.Tests.csproj` ausführbar sein.
+1. Erledigt. `Tests/VoidRelay.Tests.csproj` referenziert die bestehende .NET-10-Anwendung.
+2. Erledigt. `InternalsVisibleTo` begrenzt den Zugriff auf die Testassembly.
+3. Erledigt. Die Paketversionen für xUnit und den Testhost stehen im Testprojekt. Der Release-Testlauf ist lokal ausführbar.
 4. Einen `Random`-Seed optional in die Simulation beziehungsweise ihre Zufallsquellen injizieren. Der Standardkonstruktor bleibt unseeded und behält damit das aktuelle Spielverhalten.
 
 ### Phase 2: Testabdeckung nach Risiko
@@ -64,6 +64,6 @@ Abgenommen ist die Integration, wenn ein sauberer Checkout Build und Tests ausf�
 
 ## Noch offene Entscheidungen
 
-- Testframework und konkreter CI-Runner sind noch nicht ausgewählt.
+- Der konkrete CI-Runner ist noch nicht ausgewählt.
 - Namen und Schema der Pipe-Kommandos sowie die genaue Liste der Startoptionen sind vor Implementierung festzulegen.
 - Ob Debug-Screenshots in CI benötigt werden, bleibt offen; zuerst sollte die GPU-unabhängige Regel- und Assetprüfung genügen.

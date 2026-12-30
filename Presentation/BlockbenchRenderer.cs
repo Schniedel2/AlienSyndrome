@@ -321,13 +321,7 @@ internal sealed class BlockbenchRenderer : IDisposable
             if (!view.Contains(fighter.Position.ToPoint()))
                 continue;
 
-            float radius = fighter.Shield switch
-            {
-                ShieldKind.Directional => 63,
-                ShieldKind.RotatingRing => 43,
-                _ => 38
-            };
-            const float waistHeight = 28;
+            float radius = Shields.Radius(fighter.Shield);
             float verticalRadius = radius;
             float pulse = 1 + MathF.Sin(time * 6 + fighter.Slot) * .025f;
             float integrity = Shields.HasHealth(fighter.Shield)
@@ -352,7 +346,7 @@ internal sealed class BlockbenchRenderer : IDisposable
 
             effect.World = Matrix.CreateScale(radius * pulse, verticalRadius * pulse,
                     radius * GroundDepthScale * pulse) *
-                Matrix.CreateTranslation(fighter.Position.X, waistHeight,
+                Matrix.CreateTranslation(fighter.Position.X, Shields.CenterHeight,
                     fighter.Position.Y * GroundDepthScale);
             foreach (var pass in effect.CurrentTechnique.Passes)
             {

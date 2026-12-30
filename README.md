@@ -44,6 +44,8 @@ Bis zu vier lokale Eingabegeräte können beitreten. Das Hauptmenü zeigt Koop, 
 
 In der Lobby öffnet F2 oder Y die Einstellungen. Mit Hoch/Runter und Links/Rechts wählst du eine Auflösung und den Fenstermodus. Über „Anwenden“ übernimmst du die Auswahl. Das randlose Vollbild füllt den Monitor in seiner aktuellen Auflösung aus. Die eingestellte Auflösung bestimmt beim Wechsel zurück die Fenstergröße. Unter Spielernamen kannst du für die Plätze 1-4 bis zu zehn Zeichen speichern. Die Namen folgen dem Spielerplatz, auch wenn ein anderer Controller beitritt. F11 schaltet Vollbild direkt um. Anzeige und Namen werden unter `%LOCALAPPDATA%\VoidRelay\settings.json` gespeichert und beim nächsten Start geladen.
 
+Wenn sich ein Gamepad während einer Partie trennt, bleibt sein Spielerplatz erhalten. Drücke **A** auf einem freien Gamepad, um den angezeigten Platz zu übernehmen. Setze das Spiel danach mit **Start** fort.
+
 ## Horde
 
 Wähle **Horde** im Hauptmenü. Die Gruppe verteidigt das **Quarantänedeck** auf einem gemeinsamen Bildschirm. Du kannst Angriffe aus allen Richtungen oder nur aus Osten wählen und freie Plätze bis zu einer Gruppe von vier Kämpfern mit Bots füllen.
@@ -57,6 +59,8 @@ Die Horde-Lobby zeigt den lokalen Rekord für eure gewählte Angriffsrichtung un
 Wähle im Deathmatch-Menü **Schaltersturm** und sechs oder acht Kämpfer. Zwei blaue Verteidiger haben auf ihrer Seite Laser-Minigun-Pickups und bekommen einen Punkt pro Abschuss. Die roten Angreifer bekommen einen Punkt, wenn sie den Schalter in der blauen Basis aus der Nähe mit **E** oder **Gamepad-A** drücken. Nach einem Punkt lädt der Schalter fünf Sekunden nach. Nach drei Minuten gewinnt die Seite mit mehr Punkten.
 
 Im Schaltersturm sind **Andockring** und **Frachtmaze** auswählbar. Ist die bisherige Arena für den gewählten Modus ungeeignet, wechselt das Menü auf die erste passende Arena.
+
+Schüsse und ausgelöste Sprengfässer treffen in Teammodi gegnerische Spieler. Giftgas und Säure sind neutrale Gefahren. Granaten können oberhalb eines Schildes vorbeifliegen. Berühren sie einen Schild, behalten sie ihre Zündzeit beim Abprallen oder Liegenbleiben.
 
 ## Deathmatch-Arenen
 

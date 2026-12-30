@@ -3,7 +3,33 @@ using Microsoft.Xna.Framework.Input;
 
 namespace VoidRelay;
 
-internal readonly record struct Controls(Vector2 Move, Vector2 Aim, bool Fire, float Zoom, bool Ping, bool Interact = false);
+internal readonly record struct Controls(Vector2 Move, Vector2 Aim, bool Fire, float Zoom, bool Ping,
+    bool Interact = false, bool MouseAim = false);
+
+internal static class ControllerSlots
+{
+    public static int FirstMissing(IReadOnlyList<int> devices, Func<int, bool> connected)
+    {
+        for (int slot = 0; slot < devices.Count; slot++)
+        {
+            int device = devices[slot];
+            if (device >= 0 && !connected(device))
+                return slot;
+        }
+        return -1;
+    }
+
+    public static bool TryTakeOver(List<int> devices, int pad, Func<int, bool> connected)
+    {
+        if (pad is < 0 or >= Input.PadCount || !connected(pad) || devices.Contains(pad))
+            return false;
+        int slot = FirstMissing(devices, connected);
+        if (slot < 0)
+            return false;
+        devices[slot] = pad;
+        return true;
+    }
+}
 
 internal sealed class Input
 {
@@ -41,7 +67,7 @@ internal sealed class Input
             var move = new Vector2(Axis(Keys.D, Keys.A), Axis(Keys.S, Keys.W));
             return new Controls(Geometry.Limit(move), Geometry.Unit(mouseWorld - position),
                 mouse.LeftButton == ButtonState.Pressed || keys.IsKeyDown(Keys.LeftControl),
-                Axis(Keys.E, Keys.Q), Press(Keys.H), Press(Keys.E));
+                Axis(Keys.E, Keys.Q), Press(Keys.H), Press(Keys.E), MouseAim: true);
         }
 
         var pad = pads[device];

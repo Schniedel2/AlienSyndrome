@@ -13,7 +13,7 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
     private static readonly Color Steel = new(24, 40, 55);
     public bool ShowBossShotGuides { get; set; }
 
-    public void Draw(Session run)
+    public void Draw(Session run, IReadOnlyList<int> devices)
     {
         var camera = run.Camera;
         var view = camera.WorldBounds(115);
@@ -58,7 +58,7 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
                         new Color(255, 190, 74) * .65f);
                 }
             }
-            DrawArenaObjective(run);
+            DrawArenaObjective(run, devices);
             g.Batch.End();
         }
         models.Draw(run.Players, run.Aliens, camera, run.Time, mode == Mode.Arena,
@@ -116,12 +116,13 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
         foreach (var player in run.Players)
         {
             DrawMarker(player, mode);
-            DrawAimCross(player);
+            if (!player.Bot && devices[player.Slot] >= 0)
+                DrawAimCross(player);
         }
         g.Batch.End();
     }
 
-    private void DrawArenaObjective(Session run)
+    private void DrawArenaObjective(Session run, IReadOnlyList<int> devices)
     {
         if (run.ArenaMode == DeathmatchMode.SwitchRaid)
         {
@@ -141,8 +142,8 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
                 label = $"{MathF.Ceiling(run.RaidSwitchCooldown):0}s";
             else
             {
-                bool keyboard = run.Players.Any(player => player.Device == Input.KeyboardDevice && run.AtRaidSwitch(player));
-                bool gamepad = run.Players.Any(player => player.Device >= 0 && run.AtRaidSwitch(player));
+                bool keyboard = run.Players.Any(player => !player.Bot && devices[player.Slot] == Input.KeyboardDevice && run.AtRaidSwitch(player));
+                bool gamepad = run.Players.Any(player => !player.Bot && devices[player.Slot] >= 0 && run.AtRaidSwitch(player));
                 if (keyboard || gamepad)
                     label = keyboard ? (gamepad ? "E / A" : "E") : "A";
             }
@@ -850,7 +851,7 @@ internal sealed class WorldArt(Canvas g, BlockbenchRenderer models)
 
     private void DrawAimCross(Fighter fighter)
     {
-        if (!fighter.Alive || fighter.Device is not int device || device < 0)
+        if (!fighter.Alive)
             return;
 
         Vector2 direction = Geometry.Unit(fighter.Aim);

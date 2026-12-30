@@ -21,7 +21,7 @@ internal sealed partial class Session
         while (Players.Count < total)
         {
             int slot = Players.Count;
-            Players.Add(new Fighter(slot, null, Level.Spawns[slot]) { Team = 0 });
+            Players.Add(new Fighter(slot, bot: true, Level.Spawns[slot]) { Team = 0 });
         }
         HordeBreak = 7;
         AddHordeSupplies();

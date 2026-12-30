@@ -12,14 +12,14 @@ internal sealed class MissionScore(string filePrefix) : IDisposable
 
     public void Update(ScoreCue? desired, float dt, float userVolume)
     {
-        Track? next = desired is ScoreCue cue ? Find(cue) ?? Find(ScoreCue.Exploration) : null;
+        float targetVolume = MixVolume * Math.Clamp(userVolume, 0, 1);
+        Track? next = targetVolume > 0 && desired is ScoreCue cue ? Find(cue) ?? Find(ScoreCue.Exploration) : null;
         if (next is { Voice.State: SoundState.Stopped })
         {
             next.Voice.Volume = 0;
             next.Voice.Play();
         }
 
-        float targetVolume = MixVolume * Math.Clamp(userVolume, 0, 1);
         float step = MixVolume * dt / FadeSeconds;
         foreach (Track? track in tracks.Values)
         {

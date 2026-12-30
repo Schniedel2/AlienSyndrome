@@ -13,6 +13,7 @@ internal sealed partial class Session
     private const float HillCaptureDuration = 2.5f;
     public readonly Level Level;
     public DeathmatchMode ArenaMode { get; }
+    public MatchStart Setup { get; }
     public readonly Camera Camera = new();
     public readonly List<Fighter> Players = [];
     public readonly List<Alien> Aliens = [];
@@ -61,8 +62,6 @@ internal sealed partial class Session
 
     private readonly Random random = new();
     private readonly Navigation navigation;
-    private readonly int[] teamAssignments = Enumerable.Range(0, DeathmatchRules.MaxPlayers)
-        .Select(slot => slot % 2).ToArray();
     private float waveDelay = .9f;
     private float bossDefeatTime;
     private readonly List<BossBlast> bossBlasts = [];
@@ -76,19 +75,22 @@ internal sealed partial class Session
     private readonly int[] ventSoundCycles;
     private readonly ReactorCycle[] reactorCycles;
 
-    public Session(Mode mode, IReadOnlyList<int> devices, DeathmatchMode arenaMode = DeathmatchMode.FragLimit,
-        int arenaPlayers = 4, ArenaKind arena = ArenaKind.DockingBay,
-        IReadOnlyList<int>? configuredTeams = null, int coopMission = 0,
-        int hordeBots = 0, HordeFront hordeFront = HordeFront.Surround)
+    public Session(MatchStart setup)
     {
+        if (setup.HumanCount is < 1 or > Input.PadCount)
+            throw new ArgumentOutOfRangeException(nameof(setup));
+        Setup = setup;
+        Mode mode = setup switch { MatchStart.Arena => Mode.Arena, MatchStart.Horde => Mode.Horde, _ => Mode.Coop };
+        var arenaSetup = setup as MatchStart.Arena;
+        var arena = arenaSetup?.Map ?? ArenaKind.DockingBay;
+        var arenaMode = arenaSetup?.Rules ?? DeathmatchMode.FragLimit;
+        int coopMission = (setup as MatchStart.Campaign)?.Mission ?? 0;
         CoopMission = coopMission;
         IsHubwerk = mode == Mode.Coop && coopMission == CoopCampaigns.Hubwerk;
         IsShadowProtocol = mode == Mode.Coop && coopMission == CoopCampaigns.ShadowProtocol;
         IsDunkelzone = mode == Mode.Coop && coopMission == CoopCampaigns.Dunkelzone;
         IsDoppelCore = mode == Mode.Coop && coopMission == CoopCampaigns.Doppelkern;
         IsLeviathan = mode == Mode.Coop && coopMission == CoopCampaigns.Leviathan;
-        if (mode == Mode.Arena)
-            arena = ArenaRules.Normalize(arena, arenaMode);
         Level = new Level(mode, arena, IsHubwerk, IsShadowProtocol, IsDunkelzone, IsDoppelCore, IsLeviathan);
         ventParticleTimers = new float[Level.Vents.Length];
         ventSoundCycles = new int[Level.Vents.Length];
@@ -99,33 +101,16 @@ internal sealed partial class Session
         finalCoopSector = mode == Mode.Coop ? Level.Zones.Length - 1 : 0;
         if (mode == Mode.Coop)
             Level.OpenThrough(IsLeviathan ? 1 : Sector);
-        if (arenaMode == DeathmatchMode.SwitchRaid)
-        {
-            Array.Fill(teamAssignments, DeathmatchRules.Raiders);
-            teamAssignments[0] = teamAssignments[1] = DeathmatchRules.Defenders;
-        }
-        if (configuredTeams is not null)
-            for (int i = 0; i < Math.Min(teamAssignments.Length, configuredTeams.Count); i++)
-                teamAssignments[i] = Math.Clamp(configuredTeams[i], 0, 1);
         navigation = new Navigation(Level);
-        for (int i = 0; i < devices.Count; i++)
+        int count = arenaSetup?.FighterCount ?? setup.HumanCount;
+        for (int slot = 0; slot < count; slot++)
         {
-            int team = TeamForSlot(i);
-            Players.Add(new Fighter(i, devices[i], InitialSpawn(i, team)) { Team = team });
+            int team = arenaSetup?.TeamFor(slot) ?? 0;
+            Players.Add(new Fighter(slot, slot >= setup.HumanCount, InitialSpawn(slot, team)) { Team = team });
         }
 
-        if (mode == Mode.Horde)
-            SetupHorde(hordeBots, hordeFront);
-        else if (mode == Mode.Arena)
-        {
-            int count = Math.Max(devices.Count, DeathmatchRules.NormalizePlayers(arenaMode, arenaPlayers));
-            while (Players.Count < count)
-            {
-                int slot = Players.Count;
-                int team = TeamForSlot(slot);
-                Players.Add(new Fighter(slot, null, InitialSpawn(slot, team)) { Team = team });
-            }
-        }
+        if (setup is MatchStart.Horde horde)
+            SetupHorde(horde.Bots, horde.Front);
 
         if (Level.ArenaMap is { } map)
         {
@@ -402,7 +387,7 @@ internal sealed partial class Session
         }
         if (input.Aim.LengthSquared() > .04f)
             fighter.Aim = Vector2.Normalize(input.Aim);
-        else if (input.Move.LengthSquared() > .1f && fighter.Device != Input.KeyboardDevice && !input.Fire)
+        else if (input.Move.LengthSquared() > .1f && !input.MouseAim && !input.Fire)
             fighter.Aim = Vector2.Normalize(input.Move);
         float speed = fighter.Bot ? 218 * fighter.BotProfile!.SpeedMultiplier : 256;
         if (fighter.Juggernaut)
@@ -426,8 +411,6 @@ internal sealed partial class Session
         if (input.Fire && fighter.Cooldown <= 0 && fighter.SpawnSafeTime <= 0)
             Fire(fighter, fighter.Weapon, fighter.Position, fighter.Aim);
     }
-
-    private int TeamForSlot(int slot) => teamAssignments[slot];
 
     public bool AtRaidSwitch(Fighter fighter) => fighter.Alive && fighter.Team == DeathmatchRules.Raiders &&
         Vector2.DistanceSquared(fighter.Position, RaidSwitchPosition) <= RaidSwitchRadius * RaidSwitchRadius &&
@@ -1219,9 +1202,14 @@ internal sealed partial class Session
                     break;
                 }
                 if ((Level.Mode == Mode.Arena || shot.Owner is null && Level.FightsAliens) &&
-                    TryShieldProjectile(shot, shot.Position, next))
+                    TryShieldProjectile(shot, shot.Position, next, altitude))
                 {
                     spent = shot.Life <= 0;
+                    if (grenade && !shot.Grounded)
+                    {
+                        shot.Altitude = altitude;
+                        shot.VerticalVelocity = startVerticalVelocity - gravity * sampleTime;
+                    }
                     blocked = true;
                     break;
                 }
@@ -1312,7 +1300,7 @@ internal sealed partial class Session
             if (target == shot.Owner || !target.Alive || shot.Hits?.Contains(target) == true ||
                 target is Fighter { Invulnerable: > 0 })
                 continue;
-            if (shot.Owner is Fighter owner && target is Fighter fighter && !IsOpponent(owner, fighter))
+            if (target is Fighter fighter && !CanDamageFighter(shot.Owner, fighter))
                 continue;
             float radius = shot.Radius + target.Radius;
             if (Vector2.DistanceSquared(shot.Position, target.Position) <= radius * radius)
@@ -1321,8 +1309,11 @@ internal sealed partial class Session
         return null;
     }
 
-    private IEnumerable<Target> Targets(Shot shot) => Level.FightsAliens
-        ? Aliens : Players.Where(player => shot.Owner is not Fighter owner || IsOpponent(owner, player));
+    private bool CanDamageFighter(Fighter? owner, Fighter fighter) =>
+        owner is null || (!Level.FightsAliens && IsOpponent(owner, fighter));
+
+    private IEnumerable<Target> AttackTargets(Fighter? owner) => Level.FightsAliens && owner is not null
+        ? Aliens : Players.Where(player => CanDamageFighter(owner, player));
 
     private bool IsOpponent(Fighter first, Fighter second)
     {
@@ -1409,7 +1400,7 @@ internal sealed partial class Session
         Target current = first;
         for (int i = 0; i < shot.ChainTargets; i++)
         {
-            var next = Targets(shot).Where(target => target.Alive && !hit.Contains(target) &&
+            var next = AttackTargets(shot.Owner).Where(target => target.Alive && !hit.Contains(target) &&
                     Vector2.DistanceSquared(current.Position, target.Position) < 158 * 158 &&
                     Level.Visible(current.Position, target.Position))
                 .MinBy(target => Vector2.DistanceSquared(current.Position, target.Position));
@@ -1433,7 +1424,7 @@ internal sealed partial class Session
                 DamageBarrel(barrel, shot.Damage * .8f, shot.Kind, shot.Owner);
         }
         IgniteGasAt(shot.Position, shot.BlastRadius);
-        foreach (var target in Targets(shot).ToArray())
+        foreach (var target in AttackTargets(shot.Owner).ToArray())
         {
             float distance = Math.Max(0, Vector2.Distance(shot.Position, target.Position) - target.Radius);
             if (target.Alive && distance <= shot.BlastRadius && Level.Visible(shot.Position, target.Position))
@@ -1590,8 +1581,10 @@ internal sealed partial class Session
 
     private void DamageHazardTargets(Vector2 at, float radius, float damage, Fighter? owner)
     {
-        IEnumerable<Target> targets = Level.FightsAliens ? Aliens.ToArray() : Players.ToArray();
-        foreach (var target in targets)
+        // A triggered explosive barrel credits its attacker. Lingering fields are neutral.
+        IEnumerable<Target> targets = owner is null && Level.FightsAliens
+            ? Players.Cast<Target>().Concat(Aliens) : AttackTargets(owner);
+        foreach (var target in targets.ToArray())
         {
             float distance = Math.Max(0, Vector2.Distance(at, target.Position) - target.Radius);
             if (target.Alive && distance <= radius && Level.Visible(at, target.Position))
@@ -1893,17 +1886,23 @@ internal sealed partial class Session
         }
     }
 
-    private bool TryShieldProjectile(Shot shot, Vector2 previous, Vector2 next)
+    private bool TryShieldProjectile(Shot shot, Vector2 previous, Vector2 next, float altitude)
     {
         if (shot.Owner is null && !Level.FightsAliens)
             return false;
         foreach (var defender in Players)
         {
-            bool hostile = shot.Owner is null || shot.Owner != defender && IsOpponent(shot.Owner, defender);
-            if (!defender.Alive || defender.ShieldTime <= 0 || !hostile)
+            if (!defender.Alive || defender.ShieldTime <= 0 || !CanDamageFighter(shot.Owner, defender))
                 continue;
             Vector2 offset = next - defender.Position;
             float distanceSquared = offset.LengthSquared();
+            if (shot.Kind == WeaponKind.Grenade && altitude > Shields.CenterHeight)
+            {
+                float heightAboveCenter = altitude - Shields.CenterHeight;
+                float reach = Shields.Radius(defender.Shield) + shot.Radius;
+                if (distanceSquared + heightAboveCenter * heightAboveCenter > reach * reach)
+                    continue;
+            }
             Vector2 normal = Geometry.Unit(offset);
             if (normal == Vector2.Zero) normal = -Geometry.Unit(shot.Velocity);
             switch (defender.Shield)
@@ -1928,7 +1927,7 @@ internal sealed partial class Session
                         MathF.Abs(MathHelper.WrapAngle(angle - rotation - gap)) < MathHelper.ToRadians(15));
                     if (inGap) continue;
                     defender.ShieldGaps.Add(MathHelper.WrapAngle(angle - rotation));
-                    shot.Life = -1;
+                    StopAtShield(shot);
                     defender.ShieldFlash = .2f;
                     Fx.Spray(next, Shields.Color(defender.Shield), 7, 100, ParticleKind.Spark);
                     Fx.Light(next, Shields.Color(defender.Shield), 82, .18f);
@@ -1939,7 +1938,7 @@ internal sealed partial class Session
                     float nextDepth = Vector2.Dot(next - defender.Position, forward);
                     float lateral = MathF.Abs(Vector2.Dot(next - defender.Position, new Vector2(-forward.Y, forward.X)));
                     if (previousDepth <= 24 || nextDepth > 24 || lateral > 58) continue;
-                    shot.Life = -1;
+                    StopAtShield(shot);
                     defender.ShieldFlash = .2f;
                     Fx.Spray(next, Shields.Color(defender.Shield), 5, 86, ParticleKind.Spark);
                     Fx.Light(next, Shields.Color(defender.Shield), 74, .2f);
@@ -1948,6 +1947,18 @@ internal sealed partial class Session
             }
         }
         return false;
+    }
+
+    private static void StopAtShield(Shot shot)
+    {
+        if (shot.Kind == WeaponKind.Grenade)
+        {
+            shot.Grounded = true;
+            shot.Altitude = shot.VerticalVelocity = 0;
+            shot.Velocity = Vector2.Zero;
+        }
+        else
+            shot.Life = -1;
     }
 
     private float ShieldRotation(Fighter fighter) => Time * 3.125f + fighter.Slot * .73f;

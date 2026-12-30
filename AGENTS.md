@@ -30,6 +30,7 @@ Before changing gameplay, menus, HUD, or controls, read and apply the [shared ga
 - The campaign camera keeps living players in one view and constrains team spread. Deathmatch and Horde frame their complete arenas on one screen. Preserve this shared-screen behavior when changing modes or HUD dimensions.
 - On Windows, `app.manifest` declares per-monitor DPI awareness. DesktopGL borderless fullscreen uses the actual SDL drawable pixel size for presentation and mouse mapping. Keep that size separate from the saved resolution used when returning to windowed mode.
 - Deathmatch team modes use an explicit pre-match player-slot assignment. The visible team names are their colors (currently BLAU and ROT); team 1/2 remain internal indices. The four-color palette is blue, red, green, yellow. Team 1 spawns and respawns on the left. Team 2 starts and respawns on the right at the matching points rotated 180 degrees around the arena center. Keep team colors distinct from the per-slot marker colors.
+- `MatchStart` carries the validated setup into `Session`, including the resolved arena and a copy of the team assignments. Restarts reuse the active setup. Human slot numbers stay stable during play. `RelayGame` maps slots to devices and consumes A from a spare pad when it takes over a disconnected slot.
 - `Level` is the authority for movement, projectile, and line-of-sight collision. Obstacles have a 2D footprint and a `BlocksProjectiles` flag; keep visual and collision footprints aligned.
 - `HordeLayout` defines the Quarantine Deck, shared supply positions and its four arrival zones. `Session.Horde` owns the endless wave queue, bot behavior, intermissions and per-slot supply pickups. `Level.FightsAliens` shares projectile targeting and revival rules with the campaign while Horde uses its own flow and results.
 - Switch Raid uses its own lobby assignment for two Blue defenders and four or six Red raiders. `ArenaLayout.RaidSwitch` supplies the authored switch positions and defines which arenas `ArenaRules` offers in that mode. `Session` uses this same position for scoring and bots, and Blue's pickups equip the existing Laser Minigun as a normal weapon.
@@ -52,7 +53,7 @@ Before changing gameplay, menus, HUD, or controls, read and apply the [shared ga
 
 - From this directory, build: `dotnet build AlienSyndrome.csproj -c Release`.
 - Start with build: `game.cmd` (builds Release, then launches `bin/Release/net10.0/VoidRelay.exe`). Alternatively run: `dotnet run -c Release`.
-- There is no automated test project in this directory. Use the affected gameplay path manually and follow the relevant verification items in `TODO.md`; use a Release build to catch compile errors.
+- Run GPU-independent regression tests with `dotnet test Tests/VoidRelay.Tests.csproj -c Release`. Use `TODO.md` for checks that still need the renderer, an audio device, or physical controllers.
 - Close the running `VoidRelay.exe` before building if Windows reports that the output executable or assembly is locked.
 - Assets must be present under the executable's copied `Content/` folder. When adding a runtime-loaded asset, update its loader/reference and ensure the file is included by the project.
 

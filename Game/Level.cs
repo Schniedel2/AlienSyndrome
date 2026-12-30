@@ -90,6 +90,9 @@ internal static class DeathmatchRules
         return IsTeamMode(mode) && normalized % 2 != 0
             ? Math.Min(MaxPlayers, normalized + 1) : normalized;
     }
+    public static int FighterCount(DeathmatchMode mode, int requested, int humans) =>
+        NormalizePlayers(mode, Math.Max(requested, humans));
+
     public static int ScoreLimit(DeathmatchMode mode) => mode == DeathmatchMode.Team ? 20 : 10;
     public static int BlueTeamSize(DeathmatchMode mode, int total) => mode == DeathmatchMode.SwitchRaid ? 2 : total / 2;
     public static float TimeLimit => 180;

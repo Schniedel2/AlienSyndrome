@@ -9,6 +9,14 @@ internal readonly record struct ShieldInfo(string Name, Color Color, float Durat
 
 internal static class Shields
 {
+    public const float CenterHeight = 28;
+
+    public static float Radius(ShieldKind kind) => kind switch
+    {
+        ShieldKind.Directional => 63,
+        ShieldKind.RotatingRing => 43,
+        _ => 38
+    };
     private static readonly ShieldInfo[] Catalog =
     {
         new("KEIN SCHILD", Microsoft.Xna.Framework.Color.White, 0, 0, ""),
@@ -62,7 +70,7 @@ internal static class Weapons
         new("SPORE", new(255, 76, 135), .7f, 370, 13, 3.6f, Radius: 7,
             Description: "Langsames Projektil mit langer Flugzeit und Reichweite."),
         new("GRANATPISTOLE", new(255, 171, 73), .58f, 252.5f, 48, 1.48f, Radius: 8, BlastRadius: 138,
-            Description: "Ballistische Granate, die nach Verzoegerung explodiert."),
+            Description: "Fliegt ueber niedrige Hindernisse. Explodiert nach Zuendzeit, auch am Schild."),
         new("LASER-MINIGUN", new(255, 62, 76), .052f, 1480, 10, 1.55f, Spread: .22f, Radius: 3.8f,
             Description: "Hohe Feuerrate und Reichweite. In Schaltersturm exklusiv fuer Blau.")
     ];
@@ -157,7 +165,7 @@ internal abstract class Target(Vector2 position, float radius, float health)
     public bool Alive => Health > 0;
 }
 
-internal sealed class Fighter(int slot, int? device, Vector2 position) : Target(position, 18, 100)
+internal sealed class Fighter(int slot, bool bot, Vector2 position) : Target(position, 18, 100)
 {
     private static readonly Color[] Colors =
     [
@@ -170,13 +178,12 @@ internal sealed class Fighter(int slot, int? device, Vector2 position) : Target(
     ];
 
     public readonly int Slot = slot;
-    public readonly int? Device = device;
     public int Team { get; init; } = slot % 2;
-    public bool Bot => Device is null;
+    public bool Bot { get; } = bot;
     public Color Color => Colors[Slot];
     public Color TeamColor => TeamColorFor(Team);
-    public BotCharacter? BotProfile { get; } = device is null ? BotCharacter.ForSlot(slot) : null;
-    public string Name { get; set; } = device is null ? BotCharacter.ForSlot(slot).Name : $"P{slot + 1}";
+    public BotCharacter? BotProfile { get; } = bot ? BotCharacter.ForSlot(slot) : null;
+    public string Name { get; set; } = bot ? BotCharacter.ForSlot(slot).Name : $"P{slot + 1}";
     public static Color ColorForSlot(int slot) => Colors[slot];
     public static Color TeamColorFor(int team) => TeamColors[Math.Clamp(team, 0, TeamColors.Length - 1)];
     public static string TeamName(int team) => team switch
