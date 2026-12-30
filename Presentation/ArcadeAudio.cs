@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework.Audio;
+using Microsoft.Xna.Framework;
 
 namespace VoidRelay;
 
@@ -23,12 +24,13 @@ internal sealed class ArcadeAudio : IDisposable
         }
     }
 
-    public void Play(IEnumerable<Cue> cues, double time)
+    public void Play(IEnumerable<SoundEvent> cues, double time, Camera camera)
     {
         if (Muted || !Available)
             return;
-        foreach (Cue cue in cues)
+        foreach (SoundEvent soundEvent in cues)
         {
+            Cue cue = soundEvent.Cue;
             if (lastPlayed.TryGetValue(cue, out double last) && time - last < .075)
                 continue;
             lastPlayed[cue] = time;
@@ -36,8 +38,22 @@ internal sealed class ArcadeAudio : IDisposable
             if (variants.Length == 0)
                 continue;
             int variation = Random.Shared.Next(variants.Length);
-            variants[variation].Play(cue == Cue.Impact ? .19f : .29f,
-                Random.Shared.NextSingle() * .12f - .06f, Random.Shared.NextSingle() * .2f - .1f);
+            float volume = cue == Cue.Impact ? .19f : cue is Cue.ReactorZap or Cue.ReactorDischarge ? .42f :
+                cue is Cue.SteamVent or Cue.ToxicVent or Cue.ReactorCharge ? .34f : .29f;
+            float pan = 0;
+            if (soundEvent.Position is Vector2 position)
+            {
+                Vector2 screen = camera.ToScreen(position);
+                float dx = (screen.X - Camera.ScreenCenter.X) / (Camera.Width * .5f);
+                float dy = (screen.Y - Camera.ScreenCenter.Y) / (Camera.Height * .5f);
+                float distance = MathF.Sqrt(dx * dx + dy * dy);
+                // The screen center is the listener. Sounds remain audible off-screen,
+                // while falling away smoothly with distance; screen X controls stereo pan.
+                volume *= 1 / (1 + distance * 1.35f + distance * distance * .65f);
+                pan = Math.Clamp(dx, -1, 1);
+            }
+            variants[variation].Play(volume,
+                Random.Shared.NextSingle() * .12f - .06f, pan);
         }
     }
 
@@ -46,14 +62,25 @@ internal sealed class ArcadeAudio : IDisposable
         string name = cue switch
         {
             Cue.Pulse => "FireLaser",
+            Cue.Burst => "Burst",
             Cue.Scatter => "Scatter",
             Cue.Rail => "Rail",
-            Cue.Flame => "Flame",
             Cue.Flamethrower => "Flamethrower",
+            Cue.Arc => "Arc",
+            Cue.Rocket => "Rocket",
+            Cue.Spore => "Spore",
+            Cue.Grenade => "Grenade",
+            Cue.LaserMinigun => "LaserMinigun",
             Cue.Impact => "Impact",
             Cue.Blast => "Explosion",
             Cue.Pickup => "Pickup",
             Cue.Gate => "Gate",
+            Cue.Alarm => "Alarm",
+            Cue.SteamVent => "SteamVent",
+            Cue.ToxicVent => "ToxicVent",
+            Cue.ReactorCharge => "ReactorCharge",
+            Cue.ReactorZap => "ReactorZap",
+            Cue.ReactorDischarge => "ReactorDischarge",
             _ => "Alarm"
         };
         return Enumerable.Range(1, 3)

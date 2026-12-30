@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Input;
 
 namespace VoidRelay;
 
-internal readonly record struct Controls(Vector2 Move, Vector2 Aim, bool Fire, float Zoom, bool Ping);
+internal readonly record struct Controls(Vector2 Move, Vector2 Aim, bool Fire, float Zoom, bool Ping, bool Interact = false);
 
 internal sealed class Input
 {
@@ -30,7 +30,7 @@ internal sealed class Input
         pads[pad].IsButtonDown(button) && previousPads[pad].IsButtonUp(button);
     public bool Any(Buttons button) => Enumerable.Range(0, PadCount).Any(pad => Press(pad, button));
     public bool Connected(int pad) => pads[pad].IsConnected;
-    public bool Pause => Press(Keys.Escape) || Any(Buttons.Start);
+    public bool Pause => Press(Keys.Escape) || Press(Keys.P) || Any(Buttons.Start);
     public Vector2 MousePosition => new(mouse.X, mouse.Y);
     public bool Click => mouse.LeftButton == ButtonState.Pressed && previousMouse.LeftButton == ButtonState.Released;
 
@@ -41,7 +41,7 @@ internal sealed class Input
             var move = new Vector2(Axis(Keys.D, Keys.A), Axis(Keys.S, Keys.W));
             return new Controls(Geometry.Limit(move), Geometry.Unit(mouseWorld - position),
                 mouse.LeftButton == ButtonState.Pressed || keys.IsKeyDown(Keys.LeftControl),
-                Axis(Keys.E, Keys.Q), Press(Keys.H));
+                Axis(Keys.E, Keys.Q), Press(Keys.H), Press(Keys.E));
         }
 
         var pad = pads[device];
@@ -50,7 +50,7 @@ internal sealed class Input
             pad.ThumbSticks.Right * new Vector2(1, -1),
             pad.Triggers.Right > .28f || pad.IsButtonDown(Buttons.RightShoulder),
             (pad.IsButtonDown(Buttons.LeftShoulder) ? 1f : 0f) - pad.Triggers.Left,
-            Press(device, Buttons.Y));
+            Press(device, Buttons.Y), Press(device, Buttons.A));
     }
 
     private int Axis(Keys positive, Keys negative) =>

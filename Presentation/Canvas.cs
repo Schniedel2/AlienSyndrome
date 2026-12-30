@@ -1,16 +1,19 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using FontStashSharp;
 
 namespace VoidRelay;
 
 internal sealed class Canvas : IDisposable
 {
+    public GameLanguage Language { get; set; } = GameLanguage.German;
     public readonly SpriteBatch Batch;
-    private readonly Texture2D pixel, disc, halo, ring, glyphs;
+    private readonly Texture2D pixel, disc, halo, ring;
+    private readonly FontSystem fontSystem;
+    private readonly Dictionary<int, SpriteFontBase> readableFonts = [];
     private readonly Dictionary<string, TextureAtlas> sprites = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Texture2D> spriteFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Texture2D floorTile;
-    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/:.+<>!?%[]";
 
     public Canvas(GraphicsDevice graphics)
     {
@@ -19,9 +22,12 @@ internal sealed class Canvas : IDisposable
         disc = Radial(graphics, radius => Math.Clamp((1 - radius) * 35, 0, 1));
         halo = Radial(graphics, radius => MathF.Pow(Math.Max(0, 1 - radius), 2.1f));
         ring = Radial(graphics, radius => Math.Clamp(1 - Math.Abs(radius - .89f) * 12, 0, 1));
-        glyphs = MakeFont(graphics);
+        string fontPath = Path.Combine(AppContext.BaseDirectory, "Content", "Fonts", "Rajdhani-Medium.ttf");
+        fontSystem = new FontSystem();
+        fontSystem.AddFont(File.ReadAllBytes(fontPath));
         LoadSprites(graphics);
         sprites.Add("SoftPuffs", new TextureAtlas(MakeSoftPuffAtlas(graphics), 4, 2));
+        sprites.Add("AcidPuddles", new TextureAtlas(MakeAcidPuddleAtlas(graphics), AcidPuddle.VariantCount, 1));
         WarmGameplayTextures(graphics);
         floorTile = LoadFloorTile(graphics);
     }
@@ -103,6 +109,17 @@ internal sealed class Canvas : IDisposable
             drawSize / sourceSize, SpriteEffects.None, 0);
     }
 
+    public void SpriteFileRegion(string relativePath, Rectangle source, Rectangle destination, Color tint)
+    {
+        if (!spriteFiles.TryGetValue(relativePath, out var texture))
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "Content", "Sprites", relativePath);
+            if (!File.Exists(path)) return;
+            texture = LoadSpriteFile(relativePath);
+        }
+        Batch.Draw(texture, destination, source, tint);
+    }
+
     public void TiledFloor(Rectangle area, int tileSize, Color tint)
     {
         int step = Math.Max(16, tileSize);
@@ -134,11 +151,13 @@ internal sealed class Canvas : IDisposable
     {
         string[] files =
         [
-            "Marine/MarineTorso.png", "Marine/PulsePistol.png", "Marine/BurstSMG.png", "Marine/Scattergun.png",
+            "Marine/MarineTorso.png", "Marine/PulsePistol.png", "Marine/BurstSMG.png", "Marine/LaserMinigun.png", "Marine/Scattergun.png",
             "Marine/RailLance.png", "Marine/FlameProjector.png", "Marine/ArcCoil.png", "Marine/Starbreaker.png",
+            "Marine/GrenadePistol.png",
             "Marine/SporeLauncher.png", "Projectiles/Pulse-01.png", "Projectiles/Burst-01.png",
             "Projectiles/Scatter-01.png", "Projectiles/Rail-01.png", "Projectiles/Flame-01.png",
-            "Projectiles/Arc-01.png", "Projectiles/Rocket-01.png", "Projectiles/Spore-01.png"
+            "Projectiles/Arc-01.png", "Projectiles/Rocket-01.png", "Projectiles/Spore-01.png",
+            "Projectiles/Grenade-01.png"
         ];
         foreach (string file in files) LoadSpriteFile(file);
 
@@ -245,17 +264,20 @@ internal sealed class Canvas : IDisposable
         }
     }
 
-    public static int TextWidth(string value, int scale) => Math.Max(0, (value.Length * 6 - 1) * scale);
+    public int TextWidth(string value, int scale) =>
+        (int)MathF.Ceiling(TextFont(scale).MeasureString(GameText.Translate(value, Language)).X);
 
     public void Text(string value, int x, int y, int scale, Color color)
     {
-        foreach (char c in value)
-        {
-            int index = Alphabet.IndexOf(c);
-            if (index >= 0)
-                Batch.Draw(glyphs, new Rectangle(x, y, 5 * scale, 7 * scale), new Rectangle(index * 5, 0, 5, 7), color);
-            x += 6 * scale;
-        }
+        TextFont(scale).DrawText(Batch, GameText.Translate(value, Language), new Vector2(x, y), color);
+    }
+
+    private SpriteFontBase TextFont(int scale)
+    {
+        int size = Math.Max(1, scale) * 8 + 8;
+        if (!readableFonts.TryGetValue(size, out var font))
+            readableFonts.Add(size, font = fontSystem.GetFont(size));
+        return font;
     }
 
     public void CenterText(string value, int x, int y, int scale, Color color) =>
@@ -295,6 +317,37 @@ internal sealed class Canvas : IDisposable
         });
     }
 
+    private static Texture2D MakeAcidPuddleAtlas(GraphicsDevice graphics)
+    {
+        const int cell = 224;
+        return Make(graphics, cell * AcidPuddle.VariantCount, cell, (x, y) =>
+        {
+            int variant = x / cell;
+            Vector2 at = new Vector2((x % cell + .5f) / cell, (y + .5f) / cell);
+            at = (at * 2 - Vector2.One) * AcidPuddle.TextureExtent;
+            float angle = Geometry.Angle(at);
+            float edge = AcidPuddle.Edge(variant, angle);
+            float depth = edge - at.Length();
+            if (depth < -.007f)
+                return Color.Transparent;
+
+            float coverage = Math.Clamp((depth + .007f) / .014f, 0, 1);
+            float thickness = Math.Clamp(depth * 8, 0, 1);
+            // Bands follow the flow around the thicker parts of the spill.
+            float flow = MathF.Sin(26 * at.X + 8 * MathF.Sin(5 * at.Y + variant)) *
+                MathF.Cos(15 * at.Y - 3 * at.X);
+            float grain = MathF.Sin(113 * at.X + 73 * at.Y) * MathF.Sin(89 * at.Y - 37 * at.X);
+            float swirls = MathF.Pow(.5f + .5f * MathF.Sin(43 * depth + 2.4f * flow + 5 * at.Y), 8);
+            float light = Math.Clamp(.36f + .22f * flow + .05f * grain + .20f * swirls, 0, 1);
+            Color liquid = Color.Lerp(new Color(28, 62, 16), new Color(124, 191, 47), light);
+            float rim = MathF.Exp(-MathF.Pow((depth - .017f) * 92, 2));
+            float specular = rim * (.25f + .75f * MathF.Pow(.5f + .5f * MathF.Cos(angle - 1.8f), 3));
+            liquid = Color.Lerp(liquid, new Color(195, 249, 115), specular * .72f);
+            float opacity = coverage * (.43f + .42f * thickness + .13f * rim);
+            return liquid * opacity;
+        });
+    }
+
     private static Texture2D MakeSoftPuffAtlas(GraphicsDevice graphics)
     {
         const int cell = 64, columns = 4, rows = 2;
@@ -327,29 +380,6 @@ internal sealed class Canvas : IDisposable
         return texture;
     }
 
-    private static Texture2D MakeFont(GraphicsDevice graphics)
-    {
-        string[] patterns =
-        [
-            "0E11111F111111", "1E11111E11111E", "0F10101010100F", "1E11111111111E",
-            "1F10101E10101F", "1F10101E101010", "0F10101711110F", "1111111F111111",
-            "0E04040404040E", "0702020212120C", "11121418141211", "1010101010101F",
-            "111B1515111111", "11191915131311", "0E11111111110E", "1E11111E101010",
-            "0E11111115120D", "1E11111E141211", "0F10100E01011E", "1F040404040404",
-            "1111111111110E", "11111111110A04", "11111115151B11", "11110A040A1111",
-            "11110A04040404", "1F01020408101F", "0E11131519110E", "040C040404040E",
-            "0E11010204081F", "1E01010601011E", "02060A121F0202", "1F10101E01011E",
-            "0E10101E11110E", "1F010204080808", "0E11110E11110E", "0E11110F01010E",
-            "0000001F000000", "00040000040000", "01010204081010", "00000000000C0C",
-            "0000040E040000", "02040810080402", "08040201020408", "0E110102040004",
-            "04040404040004", "19190204081313", "0E08080808080E", "0E02020202020E"
-        ];
-        var rows = patterns.Select(pattern => Enumerable.Range(0, 7)
-            .Select(row => Convert.ToByte(pattern.Substring(row * 2, 2), 16)).ToArray()).ToArray();
-        return Make(graphics, Alphabet.Length * 5, 7,
-            (x, y) => (rows[x / 5][y] & (1 << (4 - x % 5))) != 0 ? Color.White : Color.Transparent);
-    }
-
     public void Dispose()
     {
         Batch.Dispose();
@@ -357,7 +387,7 @@ internal sealed class Canvas : IDisposable
         disc.Dispose();
         halo.Dispose();
         ring.Dispose();
-        glyphs.Dispose();
+        fontSystem.Dispose();
         foreach (var atlas in sprites.Values)
             atlas.Texture.Dispose();
         foreach (var texture in spriteFiles.Values)

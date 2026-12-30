@@ -6,9 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>VoidRelay</AssemblyName>
     <RootNamespace>VoidRelay</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.5.1" />
+    <PackageReference Include="FontStashSharp.MonoGame" Version="1.6.2" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content/**">

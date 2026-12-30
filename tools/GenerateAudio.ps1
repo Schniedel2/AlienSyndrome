@@ -5,8 +5,13 @@ $soundDirectory = Join-Path (Split-Path $PSScriptRoot -Parent) 'Content/Audio'
 $sampleRate = 22050
 $profiles = [ordered]@{
     FireLaser = @(0.12, 920, 180, 0.10)
+    Burst     = @(0.09, 610, 245, 0.20)
     Scatter   = @(0.24, 350, 48, 0.78)
     Rail      = @(0.28, 1220, 220, 0.22)
+    Arc       = @(0.20, 760, 175, 0.66)
+    Rocket    = @(0.31, 205, 62, 0.76)
+    Spore     = @(0.23, 155, 72, 0.38)
+    LaserMinigun = @(0.08, 1320, 420, 0.31)
     Flame     = @(0.16, 184, 55, 0.74)
     Impact    = @(0.12, 148, 42, 0.68)
     Explosion = @(0.46, 112, 34, 0.72)
@@ -14,6 +19,7 @@ $profiles = [ordered]@{
     Gate      = @(0.43, 168, 660, 0.12)
     Alarm     = @(0.36, 570, 390, 0.05)
     Flamethrower = @(0.22, 82, 34, 0.96)
+    Grenade      = @(0.18, 440, 95, 0.46)
 }
 
 foreach ($entry in $profiles.GetEnumerator()) {
