@@ -46,6 +46,12 @@ In der Lobby öffnet F2 oder Y die Einstellungen. Mit Hoch/Runter und Links/Rech
 
 Wenn sich ein Gamepad während einer Partie trennt, bleibt sein Spielerplatz erhalten. Drücke **A** auf einem freien Gamepad, um den angezeigten Platz zu übernehmen. Setze das Spiel danach mit **Start** fort.
 
+## Automatische Prüfungen
+
+Der [Windows-Workflow](.github/workflows/windows-ci.yml) baut Release, prüft die kopierten Spieldateien und führt die xUnit-Tests aus. Er läuft bei Pushes auf `main`, bei Pull Requests nach `main` und per manuellem Start. Der Testbericht steht beim jeweiligen Lauf unter „Artifacts“.
+
+Lokal genügen `dotnet build AlienSyndrome.csproj -c Release` und `dotnet test Tests/VoidRelay.Tests.csproj -c Release`.
+
 ## Horde
 
 Wähle **Horde** im Hauptmenü. Die Gruppe verteidigt das **Quarantänedeck** auf einem gemeinsamen Bildschirm. Du kannst Angriffe aus allen Richtungen oder nur aus Osten wählen und freie Plätze bis zu einer Gruppe von vier Kämpfern mit Bots füllen.

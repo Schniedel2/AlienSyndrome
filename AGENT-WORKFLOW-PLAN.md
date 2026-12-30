@@ -4,7 +4,7 @@
 
 Void Relay ist ein lokales MonoGame-Spiel auf .NET 10 (`MonoGame.Framework.DesktopGL` 3.8.5.1). `RelayGame` ist der MonoGame-Host und verbindet Eingabe, `Session`-Simulation und Darstellung. Die Spielregeln und Level liegen in `Game/`; `Presentation/` zeichnet und spielt Audio ab. `Content/` enthält Assets, die zur Laufzeit aus dem Ausgabeverzeichnis geladen werden.
 
-Das xUnit-Projekt `Tests/VoidRelay.Tests.csproj` referenziert die Anwendung und verwendet `InternalsVisibleTo`. Die Tests laufen ohne Spielfenster oder Audiogerät mit `dotnet test Tests/VoidRelay.Tests.csproj -c Release`. Sie prüfen unter anderem Horde-Rekorde, Wiederbelebung, Schaltersturm, Controller-Plätze, Teamvalidierung und Granaten am Schild. Eine CI-Workflowdatei und lokale Debug-Schnittstelle sind weiterhin geplant. `TODO.md` bleibt die zentrale Aufgabenliste. `game.cmd` baut und startet die Windows-Anwendung. `Program.cs` protokolliert unbehandelte Ausnahmen nach `crash.txt`.
+Das xUnit-Projekt `Tests/VoidRelay.Tests.csproj` referenziert die Anwendung und verwendet `InternalsVisibleTo`. Die Tests laufen ohne Spielfenster oder Audiogerät mit `dotnet test Tests/VoidRelay.Tests.csproj -c Release`. Sie prüfen unter anderem Horde-Rekorde, Wiederbelebung, Schaltersturm, Controller-Plätze, Teamvalidierung und Granaten am Schild. Der Windows-Workflow liegt in `.github/workflows/windows-ci.yml`. Die lokale Debug-Schnittstelle ist weiterhin geplant. `TODO.md` bleibt die zentrale Aufgabenliste. `game.cmd` baut und startet die Windows-Anwendung. `Program.cs` protokolliert unbehandelte Ausnahmen nach `crash.txt`.
 
 ## Leitplanken
 
@@ -34,7 +34,7 @@ Tests sollen Zustände und Regeln prüfen, nicht konkrete GPU-Pixel. Screenshot-
 
 ### Phase 3: CI
 
-Eine GitHub-Actions-Pipeline für Pull Requests und Änderungen am Hauptbranch ergänzen. Sie richtet .NET 10 ein, stellt Pakete wieder her, baut `AlienSyndrome.csproj` in Release und führt das Testprojekt aus. Asset-Validierung läuft ohne MonoGame-Fenster. Der grafische Windows-Start bleibt zunächst ein manueller Smoke-Test; CI soll kein interaktives Fenster oder Gamepad benötigen.
+Der Workflow läuft auf `windows-2025` mit .NET 10 bei Pushes auf `main`, bei Pull Requests nach `main` und per manuellem Start. Der Build des Testprojekts baut auch die referenzierte Windows-Anwendung. Der Workflow prüft die EXE und die Kopie der in Git erfassten `Content`-Dateien, führt die Tests aus und stellt deren TRX-Bericht als Artefakt bereit. Der grafische Start und die Kontrolle mit echten Gamepads bleiben getrennte Praxisprüfungen. Die geplante Inhaltsprüfung von Modellen, Sprites und WAVs geht über die Dateikopie hinaus.
 
 ## Plan für die lokale Debug-Schnittstelle
 
@@ -64,6 +64,5 @@ Abgenommen ist die Integration, wenn ein sauberer Checkout Build und Tests ausf�
 
 ## Noch offene Entscheidungen
 
-- Der konkrete CI-Runner ist noch nicht ausgewählt.
 - Namen und Schema der Pipe-Kommandos sowie die genaue Liste der Startoptionen sind vor Implementierung festzulegen.
 - Ob Debug-Screenshots in CI benötigt werden, bleibt offen; zuerst sollte die GPU-unabhängige Regel- und Assetprüfung genügen.

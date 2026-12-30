@@ -54,6 +54,7 @@ Before changing gameplay, menus, HUD, or controls, read and apply the [shared ga
 - From this directory, build: `dotnet build AlienSyndrome.csproj -c Release`.
 - Start with build: `game.cmd` (builds Release, then launches `bin/Release/net10.0/VoidRelay.exe`). Alternatively run: `dotnet run -c Release`.
 - Run GPU-independent regression tests with `dotnet test Tests/VoidRelay.Tests.csproj -c Release`. Use `TODO.md` for checks that still need the renderer, an audio device, or physical controllers.
+- `.github/workflows/windows-ci.yml` builds the Windows Release and runs those tests on pushes to `main`, pull requests to `main`, and manual runs. It verifies the executable and the copied tracked `Content` files, then stores the TRX report for seven days.
 - Close the running `VoidRelay.exe` before building if Windows reports that the output executable or assembly is locked.
 - Assets must be present under the executable's copied `Content/` folder. When adding a runtime-loaded asset, update its loader/reference and ensure the file is included by the project.
 

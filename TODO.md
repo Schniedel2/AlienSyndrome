@@ -238,7 +238,7 @@
 - [x] GPU-unabhängiges Testprojekt für Regeln und Session-Abläufe hinzufügen. Die vorgesehenen Phasen stehen im Integrationsplan.
 - [ ] Kontrollierbare Zufalls-Seeds für reproduzierbare Simulationstests ergänzen, ohne den Standard-Spielstart zu verändern.
 - [ ] Prüfer für referenzierte Assets und Blockbench-JSON-Modelle ergänzen.
-- [ ] GitHub-Actions-Workflow für Release-Build, Tests und Assetprüfung einrichten.
+- [x] GitHub-Actions-Workflow auf Windows für .NET 10, Release-Build, Kopierprüfung der in Git erfassten Spielassets und xUnit-Testbericht einrichten. Dieselben Schritte lokal mit 12 Tests und 251 Spieldateien geprüft.
 - [ ] Lokales F3-Debug-Overlay und explizit aktivierbare Agent-Pipe mit Status-Snapshots, Pause/Schritt und Szenariosteuerung implementieren.
 - [ ] Koop, Deathmatch, Steuerung, Kamera, Pickups, Waffen und Bossabläufe als Regression-Smoke-Checks erhalten und nach Infrastrukturintegration manuell starten.
 
@@ -285,6 +285,7 @@
 - [x] Vorläufigen Angriff/Verteidigung-Prototyp samt Sonderregeln, Reaktor-Ziel und Geschützen aus dem Spiel entfernen; eine spätere Neuentwicklung offen lassen.
 - [x] Schaltersturm für zwei blaue Verteidiger und vier oder sechs rote Angreifer ergänzen. Andockring und Frachtmaze mit je einem Schalter bestücken und die Arenaauswahl filtern. Punkte, Seiten, Minigun, Juggernaut-Aufnahme, Moduswechsel und Ergebnis in der Simulation geprüft. Release-Build ohne Warnungen.
 - [ ] Schaltersturm auf beiden Arenen mit Gamepads und Bots spielen. Zielanzeige, Nachladezeit, Deckung auf den Anlaufwegen und Punkteverhältnis bei beiden Teamgrößen prüfen.
+- [ ] Beim gemeinsamen Spieltest Horde und Schaltersturm spielen, einen Controller während der Partie an einem freien Pad mit A übernehmen und die Pausenlänge sowie Rots Weg zum Schalter mit Menschen bewerten.
 - [ ] Kernraub als Kandidaten für 2 gegen 4 prüfen. Kernraum, zwei Fluchtwege und Bot-Aufgaben für Tragen, Begleiten und Abfangen skizzieren. Vorschlag in `SPIELKONZEPT.md`.
 - [x] King of the Hill nur bei besetztem, eingenommenem Kontrollpunkt werten und Eroberungsfortschritt am Punkt anzeigen.
 - [ ] Kontrollpunkt-Eroberung, Unterbrechung, Punktwechsel und Wertung im King of the Hill manuell prüfen.
